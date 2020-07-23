@@ -158,6 +158,16 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name="com.android.camera.CameraSwapBroadcastReceiver"
+            android:permission="com.fairphone.permission.CAMERA_PREFERENCES_WIPE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.fairphone.moduledetect.ACTION_HANDLE_CAMERA_CHANGED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>
