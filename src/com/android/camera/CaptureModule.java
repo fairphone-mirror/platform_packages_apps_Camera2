@@ -22,6 +22,7 @@ import android.graphics.Matrix;
 import android.graphics.Point;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
+import android.hardware.Camera;
 import android.location.Location;
 import android.media.MediaActionSound;
 import android.net.Uri;
@@ -148,6 +149,8 @@ public class CaptureModule extends CameraModule implements
     private CaptureModuleUI mUI;
     /** The camera manager used to open cameras. */
     private OneCameraOpener mOneCameraOpener;
+
+    private int mCameraId;
     /** The manager to query for camera device information */
     private OneCameraManager mOneCameraManager;
     /** The currently opened camera device, or null if the camera is closed. */
@@ -325,6 +328,7 @@ public class CaptureModule extends CameraModule implements
     /** Whether the module is paused right now. */
     private boolean mPaused;
 
+    private int curcameraid;
     /** Main thread. */
     private final MainThread mMainThread;
     /** Handler thread for camera-related operations. */
@@ -421,6 +425,8 @@ public class CaptureModule extends CameraModule implements
             Log.e(TAG, "Unable to provide a OneCameraManager. ", e);
         }
         mDisplayRotation = CameraUtil.getDisplayRotation();
+        curcameraid = mSettingsManager.getInteger(
+              mAppController.getModuleScope(), Keys.KEY_CAMERA_ID);
         mCameraFacing = getFacingFromCameraId(
               mSettingsManager.getInteger(mAppController.getModuleScope(), Keys.KEY_CAMERA_ID));
         mShowErrorAndFinish = !updateCameraCharacteristics();
@@ -1200,6 +1206,7 @@ public class CaptureModule extends CameraModule implements
                             cameraId);
 
                     Log.d(TAG, "Start to switch camera. cameraId=" + cameraId);
+                    curcameraid = cameraId;
                     mCameraFacing = getFacingFromCameraId(cameraId);
                     mShowErrorAndFinish = !updateCameraCharacteristics();
                     switchCamera();
@@ -1303,10 +1310,20 @@ public class CaptureModule extends CameraModule implements
                     }
                 }
             } else {
-                Matrix transformMatrix = mPreviewTransformCalculator.toTransformMatrix(
-                        new Size(mScreenWidth, mScreenHeight),
-                        new Size(mPreviewBufferWidth, mPreviewBufferHeight));
-                mAppController.updatePreviewTransform(transformMatrix);
+                if (curcameraid == Camera.CameraInfo.CAMERA_FACING_FRONT) {
+                    int sensororientation =  mCameraCharacteristics.getSensorOrientation();
+                    int result = (sensororientation - mDisplayRotation + 360) % 360;
+                    Matrix transformMatrix = mPreviewTransformCalculator.toFp2TransformMatrix(
+                            new Size(mScreenWidth, mScreenHeight),
+                            new Size(mPreviewBufferWidth, mPreviewBufferHeight), result);
+                    mAppController.updatePreviewTransform(transformMatrix);
+                }
+                else {
+                    Matrix transformMatrix = mPreviewTransformCalculator.toTransformMatrix(
+                            new Size(mScreenWidth, mScreenHeight),
+                            new Size(mPreviewBufferWidth, mPreviewBufferHeight));
+                    mAppController.updatePreviewTransform(transformMatrix);
+                }
             }
         }
     }
