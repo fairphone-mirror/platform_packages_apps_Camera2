@@ -1654,8 +1654,14 @@ public class VideoModule extends CameraModule
             mCameraSettings.setSetting("video-size",
                     mProfile.videoFrameWidth + "x" + mProfile.videoFrameHeight);
         }
-        int[] fpsRange =
-                CameraUtil.getMaxPreviewFpsRange(mCameraCapabilities.getSupportedPreviewFpsRange());
+
+        int[] fpsRange;
+        if (isCameraFrontFacing() && ApiHelper.IS_FAIRPHONE_2) {
+            fpsRange = CameraUtil.getPhotoPreviewFpsRange(mCameraCapabilities);
+        } else {
+            fpsRange = CameraUtil.getMaxPreviewFpsRange(mCameraCapabilities.getSupportedPreviewFpsRange());
+        }
+
         if (fpsRange.length > 0) {
             mCameraSettings.setPreviewFpsRange(fpsRange[0], fpsRange[1]);
         } else {

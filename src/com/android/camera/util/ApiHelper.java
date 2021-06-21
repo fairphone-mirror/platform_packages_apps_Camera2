@@ -71,6 +71,9 @@ public class ApiHelper {
             && ("flounder".equalsIgnoreCase(Build.DEVICE)
                  || "flounder_lte".equalsIgnoreCase(Build.DEVICE));
 
+    public static final boolean IS_FAIRPHONE_2 = "Fairphone".equalsIgnoreCase(Build.MANUFACTURER)
+            && "FP2".equalsIgnoreCase(Build.DEVICE);
+
     public static final boolean HAS_CAMERA_2_API = isLOrHigher();
 
     public static int getIntFieldIfExists(Class<?> klass, String fieldName,

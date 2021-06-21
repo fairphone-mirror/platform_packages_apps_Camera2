@@ -21,6 +21,7 @@ import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureRequest;
 import android.os.Build;
+import android.util.Range;
 import android.view.Surface;
 
 import com.android.camera.FatalErrorHandler;
@@ -31,6 +32,8 @@ import com.android.camera.async.Observable;
 import com.android.camera.async.Observables;
 import com.android.camera.async.Updatable;
 import com.android.camera.burst.BurstFacade;
+import com.android.camera.debug.Log.Tag;
+import com.android.camera.debug.Logger;
 import com.android.camera.debug.Loggers;
 import com.android.camera.one.OneCamera;
 import com.android.camera.one.OneCameraCharacteristics;
@@ -62,6 +65,7 @@ import com.android.camera.one.v2.sharedimagereader.ManagedImageReader;
 import com.android.camera.one.v2.sharedimagereader.SharedImageReaderFactory;
 import com.android.camera.stats.UsageStatistics;
 import com.android.camera.util.AndroidContext;
+import com.android.camera.util.ApiHelper;
 import com.android.camera.util.GservicesHelper;
 import com.android.camera.util.Provider;
 import com.android.camera.util.Size;
@@ -79,6 +83,9 @@ import java.util.concurrent.Executors;
  */
 @TargetApi(Build.VERSION_CODES.LOLLIPOP)
 public class SimpleOneCameraFactory implements OneCameraFactory {
+    private static Tag TAG = new Tag("SimpleOneCameraFactory");
+
+    private final Logger mLogger;
     private final int mImageFormat;
     private final int mMaxImageCount;
     private final ImageRotationCalculator mImageRotationCalculator;
@@ -94,6 +101,19 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
         mImageFormat = imageFormat;
         mMaxImageCount = maxImageCount;
         mImageRotationCalculator = imageRotationCalculator;
+        mLogger = Loggers.tagFactory().create(TAG);
+    }
+
+    /**
+     * Slows down the requested camera frame for Fairphone 2 front camera issue.
+     *
+     * @param requestTemplate Request template that will be applied to the
+     *            current camera device
+     */
+    private void applyFairphone2FrontCameraFrameRateWorkaround(RequestTemplate requestTemplate) {
+        Range<Integer> frameRateBackOff = new Range<>(7, 30);
+        mLogger.v("Applying Fairphone2 specific framerate backoff of " + frameRateBackOff);
+        requestTemplate.setParam(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, frameRateBackOff);
     }
 
     @Override
@@ -174,6 +194,13 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
 
                 FrameServer ephemeralFrameServer =
                       frameServerComponent.provideEphemeralFrameServer();
+
+                boolean isFrontCamera = characteristics.getCameraDirection() ==
+                        OneCamera.Facing.FRONT;
+
+                if (isFrontCamera && ApiHelper.IS_FAIRPHONE_2) {
+                    applyFairphone2FrontCameraFrameRateWorkaround(rootBuilder);
+                }
 
                 // Create basic functionality (zoom, AE, AF).
                 BasicCameraFactory basicCameraFactory = new BasicCameraFactory(new Lifetime
