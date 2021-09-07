@@ -17,6 +17,7 @@
 package com.android.camera;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Matrix;
 import android.graphics.Point;
 import android.graphics.RectF;
@@ -25,9 +26,12 @@ import android.location.Location;
 import android.media.MediaActionSound;
 import android.net.Uri;
 import android.os.AsyncTask;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -91,6 +95,7 @@ import com.android.camera2.R;
 import com.android.ex.camera2.portability.CameraAgent.CameraProxy;
 import com.google.common.logging.eventprotos;
 
+import java.util.Set;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 
@@ -156,6 +161,10 @@ public class CaptureModule extends CameraModule implements
     /** Whether HDR Scene mode is currently enabled. */
     private boolean mHdrSceneEnabled = false;
     private boolean mHdrPlusEnabled = false;
+    /** Whether to take a snapshot without user interaction */
+    private boolean mInstantCaptureSnapShot = false;
+    /** The delay to take a snapshot in seconds */
+    private int mInstantCaptureDelay = 0;
     private final Object mSurfaceTextureLock = new Object();
     /**
      * Flag that is used when Fatal Error Handler is running and the app should
@@ -439,6 +448,40 @@ public class CaptureModule extends CameraModule implements
         });
 
         mMediaActionSound.load(MediaActionSound.SHUTTER_CLICK);
+
+        final Intent intent = activity.getIntent();
+        final String intentAction = intent.getAction();
+        final Set<String> intentCategories = intent.getCategories();
+        Log.i(TAG, "Intent action: " + intentAction);
+        Log.i(TAG, "Intent categories: " + intentCategories);
+        Bundle extras = intent.getExtras();
+        if (extras == null) {
+            Log.i(TAG, "No intent extras!");
+            extras = Bundle.EMPTY;
+        }
+        for (final String key : extras.keySet()) {
+            Log.i(TAG, "Intent extras: " + key + "=\"" + extras.get(key) + "\"");
+        }
+
+        // Open the correct camera based on the intent
+        if (intent.getBooleanExtra("android.intent.extra.USE_FRONT_CAMERA", false)) {
+            mCameraFacing = Facing.FRONT;
+        } else {
+            mCameraFacing = Facing.BACK;
+        }
+
+        // Check if we should take a snapshot without user interaction
+        if (intentAction.equals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) &&
+                intentCategories != null && intentCategories.contains(Intent.CATEGORY_VOICE)) {
+            Log.i(TAG, "Trigger instant capture!");
+
+            if (!intent.getBooleanExtra("com.google.assistant.extra.CAMERA_OPEN_ONLY", false)) {
+                mInstantCaptureSnapShot = true;
+            }
+
+            mInstantCaptureDelay = intent.getIntExtra("android.intent.extra.TIMER_DURATION_SECONDS", 0);
+        }
+
         guard.stop();
     }
 
@@ -1012,6 +1055,12 @@ public class CaptureModule extends CameraModule implements
     public void onReadyStateChanged(boolean readyForCapture) {
         if (readyForCapture) {
             mAppController.getCameraAppUI().enableModeOptions();
+
+            if (mInstantCaptureSnapShot) {
+                mInstantCaptureSnapShot = false;
+                final Handler handler = new Handler(Looper.myLooper());
+                handler.postDelayed(this::onShutterButtonClick, mInstantCaptureDelay * 1000L);
+            }
         }
         mAppController.setShutterEnabled(readyForCapture);
     }
