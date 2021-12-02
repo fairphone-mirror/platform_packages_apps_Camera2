@@ -477,7 +477,7 @@ public class CaptureModule extends CameraModule implements
         }
 
         // Check if we should take a snapshot without user interaction
-        if (intentAction.equals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) &&
+        if (intentAction != null && intentAction.equals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) &&
                 intentCategories != null && intentCategories.contains(Intent.CATEGORY_VOICE)) {
             Log.i(TAG, "Trigger instant capture!");
 
