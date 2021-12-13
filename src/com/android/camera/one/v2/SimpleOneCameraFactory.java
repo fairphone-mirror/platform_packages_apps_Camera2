@@ -195,10 +195,7 @@ public class SimpleOneCameraFactory implements OneCameraFactory {
                 FrameServer ephemeralFrameServer =
                       frameServerComponent.provideEphemeralFrameServer();
 
-                boolean isFrontCamera = characteristics.getCameraDirection() ==
-                        OneCamera.Facing.FRONT;
-
-                if (isFrontCamera && ApiHelper.IS_FAIRPHONE_2) {
+                if (ApiHelper.IS_FAIRPHONE_2) {
                     applyFairphone2FrontCameraFrameRateWorkaround(rootBuilder);
                 }
 
