@@ -424,6 +424,33 @@ public class CaptureModule extends CameraModule implements
         } catch (OneCameraException e) {
             Log.e(TAG, "Unable to provide a OneCameraManager. ", e);
         }
+
+        final Intent intent = activity.getIntent();
+        final String intentAction = intent.getAction();
+        final Set<String> intentCategories = intent.getCategories();
+        Log.i(TAG, "Intent action: " + intentAction);
+        Log.i(TAG, "Intent categories: " + intentCategories);
+        Bundle extras = intent.getExtras();
+        if (extras == null) {
+            Log.i(TAG, "No intent extras!");
+            extras = Bundle.EMPTY;
+        }
+        for (final String key : extras.keySet()) {
+            Log.i(TAG, "Intent extras: " + key + "=\"" + extras.get(key) + "\"");
+        }
+
+        // Open the correct camera based on the intent
+        if (intent.hasExtra("android.intent.extra.USE_FRONT_CAMERA")) {
+            CameraId cameraId;
+            if (intent.getBooleanExtra("android.intent.extra.USE_FRONT_CAMERA", false)) {
+                cameraId = mOneCameraManager.findFirstCameraFacing(Facing.FRONT);
+            } else {
+                cameraId = mOneCameraManager.findFirstCameraFacing(Facing.BACK);
+            }
+            mSettingsManager.set(mAppController.getModuleScope(), Keys.KEY_CAMERA_ID,
+                    cameraId.getValue());
+        }
+
         mDisplayRotation = CameraUtil.getDisplayRotation();
         curcameraid = mSettingsManager.getInteger(
               mAppController.getModuleScope(), Keys.KEY_CAMERA_ID);
@@ -454,27 +481,6 @@ public class CaptureModule extends CameraModule implements
         });
 
         mMediaActionSound.load(MediaActionSound.SHUTTER_CLICK);
-
-        final Intent intent = activity.getIntent();
-        final String intentAction = intent.getAction();
-        final Set<String> intentCategories = intent.getCategories();
-        Log.i(TAG, "Intent action: " + intentAction);
-        Log.i(TAG, "Intent categories: " + intentCategories);
-        Bundle extras = intent.getExtras();
-        if (extras == null) {
-            Log.i(TAG, "No intent extras!");
-            extras = Bundle.EMPTY;
-        }
-        for (final String key : extras.keySet()) {
-            Log.i(TAG, "Intent extras: " + key + "=\"" + extras.get(key) + "\"");
-        }
-
-        // Open the correct camera based on the intent
-        if (intent.getBooleanExtra("android.intent.extra.USE_FRONT_CAMERA", false)) {
-            mCameraFacing = Facing.FRONT;
-        } else {
-            mCameraFacing = Facing.BACK;
-        }
 
         // Check if we should take a snapshot without user interaction
         if (intentAction != null && intentAction.equals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) &&
