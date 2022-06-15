@@ -435,8 +435,11 @@ public class CaptureModule extends CameraModule implements
             Log.i(TAG, "Intent extras: " + key + "=\"" + extras.get(key) + "\"");
         }
 
-        // Open the correct camera based on the intent
-        if (intent.hasExtra("android.intent.extra.USE_FRONT_CAMERA")) {
+        // Adjust the camera direction if opened from Google Assistant
+        Uri referrer = activity.getReferrer();
+        if (referrer != null &&
+                referrer.getScheme().equals("android-app") &&
+                referrer.getHost().equals("com.google.android.googlequicksearchbox")) {
             CameraId cameraId;
             if (intent.getBooleanExtra("android.intent.extra.USE_FRONT_CAMERA", false)) {
                 cameraId = mOneCameraManager.findFirstCameraFacing(Facing.FRONT);
