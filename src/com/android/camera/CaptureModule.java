@@ -481,13 +481,12 @@ public class CaptureModule extends CameraModule implements
 
         // Check if we should take a snapshot without user interaction
         if (intentAction != null && intentAction.equals(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) &&
-                intentCategories != null && intentCategories.contains(Intent.CATEGORY_VOICE)) {
+                intentCategories != null && intentCategories.contains(Intent.CATEGORY_VOICE) &&
+                activity.isVoiceInteractionRoot() &&
+                !intent.getBooleanExtra("com.google.assistant.extra.CAMERA_OPEN_ONLY", false)) {
             Log.i(TAG, "Trigger instant capture!");
 
-            if (!intent.getBooleanExtra("com.google.assistant.extra.CAMERA_OPEN_ONLY", false)) {
-                mInstantCaptureSnapShot = true;
-            }
-
+            mInstantCaptureSnapShot = true;
             mInstantCaptureDelay = intent.getIntExtra("android.intent.extra.TIMER_DURATION_SECONDS", 0);
         }
 
